@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing,  Pressable, View } from 'react-native';
+import { Animated, Dimensions, Easing, Button, Text, Platform, StyleSheet, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 
+  {/* Variaveis Globais*/}
 const { width: LARGURA_TELA } = Dimensions.get('window');
-
-
-
-
-
-
 const INIMIGO_W = 100;
 const INIMIGO_RIGHT = 70;
 const INIMIGO_X_INICIAL = LARGURA_TELA - INIMIGO_RIGHT - INIMIGO_W;
 
 export default function Jogo() {
+    {/* variaveis */}
   const pulo = useRef(new Animated.Value(0)).current;
   const pulando = useRef(false);
   const inimigo = useRef(new Animated.Value(0)).current;
-  const [gameOver , setGaveOver] = useState (false)
+  const [gameOver , setGameOver] = useState (false)
   const cartmanPos = useRef({ x: 70, y: 350 });
   const inimigoPos = useRef({ x: INIMIGO_X_INICIAL, y: 350 });  
-
   
 
+
+
+
+  
+  {/* Funcoes */}
   useEffect(() => {
     const idPulo = pulo.addListener(({ value }) => {
       cartmanPos.current.y = 350 + value;
@@ -45,7 +45,7 @@ verificarColisao()
   }, []);
 
 
-
+  {/* Mover inimigo */}
   function moverInimigo() {
   inimigo.setValue(0);
   Animated.timing(inimigo, {
@@ -59,23 +59,36 @@ verificarColisao()
 }
 
 
+  {/* HitBox */}
 function verificarColisao (){
   const bateu =
   
     cartmanPos.current.x < inimigoPos.current.x + INIMIGO_W &&
-    cartmanPos.current.x + 100 > inimigoPos.current.x &&
-    cartmanPos.current.y < inimigoPos.current.y + 100 &&
-    cartmanPos.current.y + 100 > inimigoPos.current.y;
+    cartmanPos.current.x + 80> inimigoPos.current.x &&
+    cartmanPos.current.y < inimigoPos.current.y + 80 &&
+    cartmanPos.current.y + 80 > inimigoPos.current.y;
 
      if (bateu) {
-    setGaveOver(true);
-     }
+      inimigo.stopAnimation();
+    setGameOver(true);
+
+
 }
+  {/* Reinicializador */}
+     }
+         function reiniciar() {
+  inimigo.setValue(0);
+  pulo.setValue(0);
+  pulando.current = false;
+  setGameOver(false);
+  moverInimigo();
+}
+
 
 
  
 
-
+  {/* Pulo */}
   function pular() {
     if (pulando.current) return;
     pulando.current = true;
@@ -139,21 +152,28 @@ function verificarColisao (){
           transform: [{ translateX: inimigo }],
         }}
       />
-       {gameOver && (
-  <Image
-    source={require('@/assets/images/jogo_png/tela-de-morte.png')}
-    style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-    
-       }}
-    contentFit="cover"
-  
-  />
-  )}
+{gameOver && (
+  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <Image
+      source={require('@/assets/images/jogo_png/tela-de-morte.png')}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="cover"
+    />
+    <Pressable
+      onPress={reiniciar}
+      style={{
+        position: 'absolute',
+        bottom: 80,
+        alignSelf: 'center',
+        padding: 14,
+        backgroundColor: '',
+      }}
+    >
+      <Text style={{ fontWeight: 'bold', fontSize: 40 }}>Play Again</Text>
+    </Pressable>
+  </View>
+)}
+
   </Pressable>
 
 
