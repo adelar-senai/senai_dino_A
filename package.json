@@ -45,5 +45,8 @@
     "lint": "expo lint",
     "test": "jest --watchAll"
   },
+  "jest": {
+    "preset": "jest-expo"
+  },
   "private": true
 }

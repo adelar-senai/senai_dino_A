@@ -38,7 +38,7 @@ export default function Jogo() {
 
     Animated.sequence([
       Animated.timing(pulo, { toValue: -240, duration: 250, useNativeDriver: true }),
-      Animated.timing(pulo, { toValue: 0, duration: 500, useNativeDriver: true }),
+      Animated.timing(pulo, { toValue: 0, duration: 600, useNativeDriver: true }),
     ]).start(() => {
       pulando.current = false;
     });
@@ -90,7 +90,7 @@ export default function Jogo() {
             height: 100,
             position: 'absolute',
             top: 350,
-            right: -20,
+            right: -30,
             transform: [{ translateX: inimigo }],
           }}
         />
