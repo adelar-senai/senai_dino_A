@@ -90,7 +90,7 @@ export default function Jogo() {
             height: 100,
             position: 'absolute',
             top: 350,
-            right: -100,
+            right: -20,
             transform: [{ translateX: inimigo }],
           }}
         />
