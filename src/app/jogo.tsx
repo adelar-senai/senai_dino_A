@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, Button, Text, Platform, StyleSheet, Pressable, View } from 'react-native';
-import { Image } from 'expo-image';
+import { useEffect, useRef, useState, } from 'react';
+import { Animated, Dimensions, Easing, Button, Text, Platform, StyleSheet, Pressable, View, } from 'react-native';
+import { Image,  } from 'expo-image';
 
   {/* Variaveis Globais*/}
 const { width: LARGURA_TELA } = Dimensions.get('window');
@@ -16,7 +16,6 @@ export default function Jogo() {
   const [gameOver , setGameOver] = useState (false)
   const cartmanPos = useRef({ x: 70, y: 350 });
   const inimigoPos = useRef({ x: INIMIGO_X_INICIAL, y: 350 });  
-  
 
 
 
@@ -48,17 +47,22 @@ verificarColisao()
   {/* Mover inimigo */}
   function moverInimigo() {
   inimigo.setValue(0);
-  Animated.timing(inimigo, {
-    toValue: -(INIMIGO_X_INICIAL + INIMIGO_W),
-    duration: 2500,
-    easing: Easing.linear,
-    useNativeDriver: true,
-  }).start(({ finished }) => {
-    if (finished) moverInimigo();
-  });
+  const espera = 300 + Math.random() * 1500
+const duracao = 1500 + Math.random() * 1500
+const timeoutInimigo = useRef<any>(null)
+
+
+  timeoutInimigo.current = setTimeout(() => {
+    Animated.timing(inimigo, {
+      toValue: -(INIMIGO_X_INICIAL + INIMIGO_W),
+      duration: duracao,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) moverInimigo();
+    });
+  }, espera);
 }
-
-
   {/* HitBox */}
 function verificarColisao (){
   const bateu =
