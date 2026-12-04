@@ -91,14 +91,6 @@ export default function Jogo() {
   }
   const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
     <ImageBackground
       source={require('@/assets/images/jogo_png/background_casa.png')}
       style={{ width:1670, height:900 }}
