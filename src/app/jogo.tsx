@@ -1,37 +1,66 @@
-import { Image, } from 'expo-image';
-import { useEffect, useRef, useState, } from 'react';
-import { Animated, Dimensions, Easing, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  ImageBackground,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
-{/* Variaveis Globais*/ }
-const { width: LARGURA_TELA } = Dimensions.get('window');
+// ---------- Variáveis globais ----------
 const INIMIGO_W = 100;
-const INIMIGO_RIGHT = 70;
-const INIMIGO_X_INICIAL = LARGURA_TELA - INIMIGO_RIGHT - INIMIGO_W;
+const INIMIGO_RIGHT = -70;
+
+// Ajustes de jogabilidade (mexe aqui pra balancear)
+const PULO_ALTURA = -240;
+const PULO_SUBIDA_MS = 250;
+const PULO_DESCIDA_MS = 600;
+const INIMIGO_ESPERA_MS = 100;
+const INIMIGO_DURACAO_MIN = 1500;
+const INIMIGO_DURACAO_VAR = 1500;
 
 export default function Jogo() {
-  {/* variaveis */ }
+  // ---------- Tela (calculada dentro do componente) ----------
+  const { width } = useWindowDimensions();
+  const inimigoXInicial = width - INIMIGO_RIGHT - INIMIGO_W;
+  const xInicialRef = useRef(inimigoXInicial);
+  xInicialRef.current = inimigoXInicial;
+
+  // Só desenha o jogo depois de montar no cliente (evita erro de hidratação na web)
+  const [montado, setMontado] = useState(false);
+
+  // ---------- Estados e refs ----------
   const pulo = useRef(new Animated.Value(0)).current;
-  const pulando = useRef(false);
   const inimigo = useRef(new Animated.Value(0)).current;
-  const [gameOver, setGameOver] = useState(false)
+  const pulando = useRef(false);
+  const gameOverRef = useRef(false);
+  const timeoutInimigo = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [gameOver, setGameOver] = useState(false);
+  const [score, setScore] = useState(0);
+
   const cartmanPos = useRef({ x: 70, y: 350 });
-  const inimigoPos = useRef({ x: INIMIGO_X_INICIAL, y: 350 });
+  const inimigoPos = useRef({ x: inimigoXInicial, y: 350 });
 
+  // ---------- Montagem ----------
+  useEffect(() => {
+    inimigoPos.current.x = xInicialRef.current;
+    setMontado(true);
+  }, []);
 
-
-
-
-  {/* Funcoes */ }
+  // ---------- Listeners ----------
   useEffect(() => {
     const idPulo = pulo.addListener(({ value }) => {
       cartmanPos.current.y = 350 + value;
-      verificarColisao()
+      verificarColisao();
     });
 
     const idInimigo = inimigo.addListener(({ value }) => {
-      inimigoPos.current.x = INIMIGO_X_INICIAL + value;
-      verificarColisao()
-
+      inimigoPos.current.x = xInicialRef.current + value;
+      verificarColisao();
     });
 
     moverInimigo();
@@ -40,71 +69,78 @@ export default function Jogo() {
       pulo.removeListener(idPulo);
       inimigo.removeListener(idInimigo);
       inimigo.stopAnimation();
+      if (timeoutInimigo.current) clearTimeout(timeoutInimigo.current);
     };
   }, []);
 
-
-  {/* Mover inimigo */ }
+  // ---------- Mover inimigo ----------
   function moverInimigo() {
     inimigo.setValue(0);
-    const espera = 300 + Math.random() * 1500
-    const duracao = 1500 + Math.random() * 1500
-    const timeoutInimigo = useRef<any>(null)
 
+    const duracao = INIMIGO_DURACAO_MIN + Math.random() * INIMIGO_DURACAO_VAR;
 
     timeoutInimigo.current = setTimeout(() => {
       Animated.timing(inimigo, {
-        toValue: -(INIMIGO_X_INICIAL + INIMIGO_W),
+        toValue: -(xInicialRef.current + INIMIGO_W),
         duration: duracao,
         easing: Easing.linear,
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (finished) moverInimigo();
+        if (finished) {
+          setScore((s) => s + 1); // inimigo passou = +1 ponto
+          moverInimigo();
+        }
       });
-    }, espera);
+    }, INIMIGO_ESPERA_MS + Math.random() * 500);
   }
-  {/* HitBox */ }
-  function verificarColisao() {
-    const bateu =
 
+  // ---------- HitBox ----------
+  function verificarColisao() {
+    if (gameOverRef.current) return;
+
+    const bateu =
       cartmanPos.current.x < inimigoPos.current.x + INIMIGO_W &&
       cartmanPos.current.x + 80 > inimigoPos.current.x &&
       cartmanPos.current.y < inimigoPos.current.y + 80 &&
       cartmanPos.current.y + 80 > inimigoPos.current.y;
 
     if (bateu) {
+      gameOverRef.current = true;
       inimigo.stopAnimation();
+      pulo.stopAnimation();
+      if (timeoutInimigo.current) clearTimeout(timeoutInimigo.current);
       setGameOver(true);
-
-
     }
-    {/* Reinicializador */ }
   }
+
+  // ---------- Reiniciar ----------
   function reiniciar() {
+    if (timeoutInimigo.current) clearTimeout(timeoutInimigo.current);
+    inimigo.stopAnimation();
+    pulo.stopAnimation();
     inimigo.setValue(0);
     pulo.setValue(0);
     pulando.current = false;
+    gameOverRef.current = false;
+    setScore(0);
     setGameOver(false);
     moverInimigo();
   }
 
-
-
-
-
-  {/* Pulo */ }
+  // ---------- Pulo ----------
   function pular() {
-    if (pulando.current) return;
+    if (pulando.current || gameOverRef.current) return;
     pulando.current = true;
+
     Animated.sequence([
       Animated.timing(pulo, {
-        toValue: -250,
-        duration: 450,
+        toValue: PULO_ALTURA,
+        duration: PULO_SUBIDA_MS,
         useNativeDriver: true,
       }),
       Animated.timing(pulo, {
         toValue: 0,
-        duration: 500,
+        duration: PULO_DESCIDA_MS,
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -112,76 +148,78 @@ export default function Jogo() {
     });
   }
 
+  if (!montado) return null;
+
   return (
+    <ImageBackground
+      source={require('@/assets/images/jogo_png/background_casa.png')}
+      style={{ flex: 1 }}
+      resizeMode="cover"
+    >
+      <Pressable style={{ flex: 1 }} onPress={pular}>
+        {/* Score */}
+        <Text
+          style={{
+            position: 'absolute',
+            top: 50,
+            left: 20,
+            fontSize: 24,
+            fontWeight: 'bold',
+          }}
+        >
+          SCORE: {score}
+        </Text>
 
+       
 
-    <Pressable style={{ flex: 1 }} onPress={pular}>
-      {/* Chão */}
-      <View
-        style={{
-          position: 'absolute',
-          top: 450,
-          left: 0,
-          right: 0,
-          height: 2,
-          backgroundColor: 'black',
-        }}
-      />
+        {/* Cartman */}
+        <Animated.Image
+          source={require('@/assets/images/jogo_png/Cartman.png')}
+          style={{
+            width: 100,
+            height: 100,
+            position: 'absolute',
+            top: 350,
+            left: 70,
+            transform: [{ translateY: pulo }],
+          }}
+        />
 
+        {/* Inimigo */}
+        <Animated.Image
+          source={require('@/assets/images/jogo_png/alien.png')}
+          style={{
+            width: INIMIGO_W,
+            height: 100,
+            position: 'absolute',
+            top: 350,
+            left: inimigoXInicial,
+            transform: [{ translateX: inimigo }],
+          }}
+        />
 
-
-
-      {/* Cartman */}
-      <Animated.Image
-        source={require('@/assets/images/jogo_png/Cartman.png')}
-        style={{
-          width: 100,
-          height: 100,
-          position: 'absolute',
-          top: 350,
-          left: 70,
-          transform: [{ translateY: pulo }],
-        }}
-      />
-
-      {/* Inimigo */}
-      <Animated.Image
-        source={require('@/assets/images/jogo_png/alien.png')}
-        style={{
-          width: INIMIGO_W,
-          height: 100,
-          position: 'absolute',
-          top: 350,
-          left: INIMIGO_X_INICIAL,
-          transform: [{ translateX: inimigo }],
-        }}
-      />
-      {gameOver && (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          <Image
-            source={require('@/assets/images/jogo_png/tela-de-morte.png')}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-          <Pressable
-            onPress={reiniciar}
-            style={{
-              position: 'absolute',
-              bottom: 80,
-              alignSelf: 'center',
-              padding: 14,
-              backgroundColor: '',
-            }}
-          >
-            <Text style={{ fontWeight: 'bold', fontSize: 40 }}>Play Again</Text>
-          </Pressable>
-        </View>
-      )}
-
-    </Pressable>
-
-
-
-
+        {/* Tela de Game Over */}
+        {gameOver && (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+            <Image
+              source={require('@/assets/images/jogo_png/tela-de-morte.png')}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+            />
+            <Pressable
+              onPress={reiniciar}
+              style={{
+                position: 'absolute',
+                bottom: 80,
+                alignSelf: 'center',
+                padding: 14,
+              }}
+            >
+              <Text style={{ fontWeight: 'bold', fontSize: 40 }}>Play Again</Text>
+            </Pressable>
+          </View>
+        )}
+      </Pressable>
+    </ImageBackground>
   );
 }

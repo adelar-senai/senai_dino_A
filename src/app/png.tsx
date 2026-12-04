@@ -1,28 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import {
+  Pressable,
   Animated,
+  View,
   Dimensions,
   ImageBackground,
-  Pressable,
   Text,
-  View,
 } from 'react-native';
 const { width } = Dimensions.get('window');
-
 
 const { width: LARGURA_TELA } = Dimensions.get('window');
 const INIMIGO_W = 100;
 const INIMIGO_RIGHT = 70;
-const INIMIGO_X_INICIAL = LARGURA_TELA - INIMIGO_RIGHT - INIMIGO_W;
-
+const INIMIGO_X_INICIAL = LARGURA_TELA - INIMIGO_RIGHT - INIMIGO_W + 99999; //MALDITO ERRO FELHO DA PUTA 
 
 export default function Jogo() {
   const pulo = useRef(new Animated.Value(0)).current;
   const pulando = useRef(false);
   const inimigo = useRef(new Animated.Value(0)).current;
-  const cartmanPos = useRef({ x: 70, y: 350 });
   const [gameOver, setGameOver] = useState(false)
+  const cartmanPos = useRef({ x: 70, y: 350 });
   const inimigoPos = useRef({ x: INIMIGO_X_INICIAL, y: 350 });
+
+{/* Funcoes */ }
+  useEffect(() => {
+    const idPulo = pulo.addListener(({ value }) => {
+      cartmanPos.current.y = 350 + value;
+      verificarColisao()
+    });
+
+    const idInimigo = inimigo.addListener(({ value }) => {
+      inimigoPos.current.x = INIMIGO_X_INICIAL + value;
+      verificarColisao()
+
+    });
+
+    moverInimigo();
+
+    return () => {
+      pulo.removeListener(idPulo);
+      inimigo.removeListener(idInimigo);
+      inimigo.stopAnimation();
+    };
+  }, []);
+  
+
+  function moverInimigo() {
+    inimigo.setValue(0);
+
+    Animated.timing(inimigo, {
+      toValue: -(width + 100),
+      duration: 1500 + Math.random() * 1500,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) moverInimigo();
+    });
+  }
+
+    {/* HitBox */ }
   function verificarColisao() {
     const bateu =
 
@@ -37,43 +72,16 @@ export default function Jogo() {
 
 
     }
-    {/* Reinicializador */ }
   }
-  function moverInimigo() {
-    inimigo.setValue(0);
 
-    Animated.timing(inimigo, {
-      toValue: -(INIMIGO_X_INICIAL + INIMIGO_W),
-      duration: 1500 + Math.random() * 1500,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) {
-        moverInimigo();
-
-      }
-    });
-  }
 
   useEffect(() => {
-    const idPulo = pulo.addListener(({ value }) => {
-      cartmanPos.current.y = 350 + value;
-      verificarColisao()
-    });
-
-    const idInimigo = inimigo.addListener(({ value }) => {
-      inimigoPos.current.x = INIMIGO_X_INICIAL + value;
-      verificarColisao()
-
-    });
     moverInimigo();
     return () => inimigo.stopAnimation();
   }, []);
 
   function pular() {
-    if (pulando.current) {
-      return;
-
-    }
+    if (pulando.current) return;
     pulando.current = true;
 
     Animated.sequence([
@@ -87,11 +95,11 @@ export default function Jogo() {
   return (
     <ImageBackground
       source={require('@/assets/images/jogo_png/background_casa.png')}
-      style={{ width: 1670, height: 900 }}
+      style={{ width:1670, height:900 }}
       resizeMode="cover"
     >
-      <Pressable style={{ flex: 1 }} onPress={pular}>
-
+     <Pressable style={{ flex: 1 }} onPress={pular}>
+        
         {/* Score */}
         <Text style={{ position: 'absolute', top: 50, left: 20, fontSize: 24, fontWeight: 'bold' }}>
           SCORE: 0
