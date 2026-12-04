@@ -44,6 +44,7 @@ export default function Jogo() {
     };
   }, []);
   
+  
 
   function moverInimigo() {
     inimigo.setValue(0);

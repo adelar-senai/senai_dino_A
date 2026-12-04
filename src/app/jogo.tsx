@@ -12,7 +12,8 @@ import {
 
 // ---------- Variáveis globais ----------
 const INIMIGO_W = 100;
-const INIMIGO_RIGHT = -70;
+const INIMIGO_RIGHT = -10;
+
 
 // Ajustes de jogabilidade (mexe aqui pra balancear)
 const PULO_ALTURA = -240;
@@ -23,13 +24,15 @@ const INIMIGO_DURACAO_MIN = 1500;
 const INIMIGO_DURACAO_VAR = 1500;
 
 export default function Jogo() {
+const { width } = useWindowDimensions();
+const inimigoXInicial = width - INIMIGO_RIGHT - INIMIGO_W;
+const inimigoPos = useRef({ x: inimigoXInicial, y: 350 });
   // ---------- Tela (calculada dentro do componente) ----------
-  const { width } = useWindowDimensions();
-  const inimigoXInicial = width - INIMIGO_RIGHT - INIMIGO_W;
+
   const xInicialRef = useRef(inimigoXInicial);
   xInicialRef.current = inimigoXInicial;
 
-  // Só desenha o jogo depois de montar no cliente (evita erro de hidratação na web)
+  // Só desenha o jogo depois de montar no cliente 
   const [montado, setMontado] = useState(false);
 
   // ---------- Estados e refs ----------
@@ -43,7 +46,6 @@ export default function Jogo() {
   const [score, setScore] = useState(0);
 
   const cartmanPos = useRef({ x: 70, y: 350 });
-  const inimigoPos = useRef({ x: inimigoXInicial, y: 350 });
 
   // ---------- Montagem ----------
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function Jogo() {
     });
 
     moverInimigo();
+    criarInimigo();
 
     return () => {
       pulo.removeListener(idPulo);
@@ -93,6 +96,16 @@ export default function Jogo() {
       });
     }, INIMIGO_ESPERA_MS + Math.random() * 500);
   }
+
+
+  //---------- Padrao Aleatorio ------------
+  function criarInimigo() {
+    if (inimigoPos.current.x >= 60) {
+console.log("Entrou")
+    }
+      return (Math.random() === 1);
+  }
+
 
   // ---------- HitBox ----------
   function verificarColisao() {
@@ -170,7 +183,7 @@ export default function Jogo() {
           SCORE: {score}
         </Text>
 
-       
+
 
         {/* Cartman */}
         <Animated.Image
