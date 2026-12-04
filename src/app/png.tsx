@@ -81,9 +81,6 @@ export default function Jogo() {
     return () => inimigo.stopAnimation();
   }, []);
 
-  function pular() {
-    if (pulando.current) return;
-    pulando.current = true;
 
     Animated.sequence([
       Animated.timing(pulo, { toValue: -240, duration: 250, useNativeDriver: true }),
@@ -92,7 +89,15 @@ export default function Jogo() {
       pulando.current = false;
     });
   }
+  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  return (
+    <ThemedText type="small">
+      press <ThemedText type="code">{shortcut}</ThemedText>
+    </ThemedText>
+  );
+}
 
+export default function HomeScreen() {
   return (
     <ImageBackground
       source={require('@/assets/images/jogo_png/background_casa.png')}
