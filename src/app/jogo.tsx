@@ -12,29 +12,30 @@ import {
 // ---------- Variáveis globais ----------
 const INIMIGO_W = 100;
 const INIMIGO_RIGHT = -10;
+const ESPACO_ENTRE = INIMIGO_W + 20; // distância entre o alien 1 e o alien 2
 
-// Ajustes de jogabilidade (mexe aqui pra balancear)
+// Ajustes de jogabilidade
 const PULO_ALTURA = -240;
 const PULO_SUBIDA_MS = 250;
 const PULO_DESCIDA_MS = 600;
 const INIMIGO_ESPERA_MS = 100;
 const INIMIGO_DURACAO_MIN = 1500;
 const INIMIGO_DURACAO_VAR = 1500;
+const CHANCE_DE_DOIS = 0.5; // 0.5 = 50% de vir 2 aliens
 
 // Fundo
 const FUNDO_DURACAO_MS = 6000; // tempo para o fundo andar uma tela inteira
-const FUNDO_ESPELHAR = true; // true = emenda perfeita em qualquer imagem
+const FUNDO_ESPELHAR = true;
 
 // Balanço do Cartman
 const BALANCO_GRAUS = 6; // inclinação máxima para cada lado
 const BALANCO_PULINHO = 6; // altura do "passo" em px
-const BALANCO_MS = 180; // tempo de cada meio passo 
+const BALANCO_MS = 180; // tempo de cada meio passo
 
 export default function Jogo() {
   const { width } = useWindowDimensions();
   const inimigoXInicial = width - INIMIGO_RIGHT - INIMIGO_W;
   const inimigoPos = useRef({ x: inimigoXInicial, y: 350 });
-  // ---------- Tela (calculada dentro do componente) ----------
 
   const xInicialRef = useRef(inimigoXInicial);
   xInicialRef.current = inimigoXInicial;
@@ -60,6 +61,9 @@ export default function Jogo() {
   const [gameOver, setGameOver] = useState(false);
   const [score, setScore] = useState(0);
 
+  const [quantidade, setQuantidade] = useState(1);
+  const quantidadeRef = useRef(1);
+
   const cartmanPos = useRef({ x: 70, y: 350 });
 
   // Balanço: -1 = inclinado pra esquerda, 1 = pra direita, 0 = reto
@@ -67,7 +71,7 @@ export default function Jogo() {
     inputRange: [-1, 1],
     outputRange: [`-${BALANCO_GRAUS}deg`, `${BALANCO_GRAUS}deg`],
   });
-  // Sobe no meio do passo e desce nas pontas, igual a um andar de verdade
+  // Sobe no meio do passo e desce nas pontas
   const cartmanPassinho = balanco.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: [0, -BALANCO_PULINHO, 0],
@@ -93,7 +97,6 @@ export default function Jogo() {
   }, [montado]);
 
   // ---------- Fundo infinito ----------
-
   function moverFundo() {
     fundoRodando.current = true;
     fundo.setValue(0);
@@ -154,7 +157,6 @@ export default function Jogo() {
     });
 
     moverInimigo();
-    criarInimigo();
 
     return () => {
       pulo.removeListener(idPulo);
@@ -168,11 +170,17 @@ export default function Jogo() {
   function moverInimigo() {
     inimigo.setValue(0);
 
+    // sorteia se vem 1 ou 2 aliens nessa passada
+    const q = Math.random() < CHANCE_DE_DOIS ? 2 : 1;
+    quantidadeRef.current = q;
+    setQuantidade(q);
+
     const duracao = INIMIGO_DURACAO_MIN + Math.random() * INIMIGO_DURACAO_VAR;
 
     timeoutInimigo.current = setTimeout(() => {
       Animated.timing(inimigo, {
-        toValue: -(xInicialRef.current + INIMIGO_W),
+        // soma ESPACO_ENTRE pra o 2º alien também sair da tela
+        toValue: -(xInicialRef.current + INIMIGO_W + ESPACO_ENTRE),
         duration: duracao,
         easing: Easing.linear,
         useNativeDriver: true,
@@ -185,23 +193,22 @@ export default function Jogo() {
     }, INIMIGO_ESPERA_MS + Math.random() * 500);
   }
 
-  //---------- Padrao Aleatorio ------------
-  function criarInimigo() {
-    if (inimigoPos.current.x >= 60) {
-      console.log('Entrou');
-    }
-    return Math.random() === 1;
-  }
-
   // ---------- HitBox ----------
   function verificarColisao() {
     if (gameOverRef.current) return;
 
-    const bateu =
-      cartmanPos.current.x < inimigoPos.current.x + INIMIGO_W &&
-      cartmanPos.current.x + 80 > inimigoPos.current.x &&
-      cartmanPos.current.y < inimigoPos.current.y + 80 &&
-      cartmanPos.current.y + 80 > inimigoPos.current.y;
+    const xs = [inimigoPos.current.x];
+    if (quantidadeRef.current === 2) {
+      xs.push(inimigoPos.current.x + ESPACO_ENTRE);
+    }
+
+    const bateu = xs.some(
+      (ax) =>
+        cartmanPos.current.x < ax + INIMIGO_W &&
+        cartmanPos.current.x + 80 > ax &&
+        cartmanPos.current.y < inimigoPos.current.y + 80 &&
+        cartmanPos.current.y + 80 > inimigoPos.current.y
+    );
 
     if (bateu) {
       gameOverRef.current = true;
@@ -326,7 +333,7 @@ export default function Jogo() {
           }}
         />
 
-        {/* Inimigo */}
+        {/* Alien 1 (sempre aparece) */}
         <Animated.Image
           source={require('@/assets/images/jogo_png/alien.png')}
           style={{
@@ -338,6 +345,21 @@ export default function Jogo() {
             transform: [{ translateX: inimigo }],
           }}
         />
+
+        {/* Alien 2 (só aparece quando o sorteio deu 2) */}
+        {quantidade === 2 && (
+          <Animated.Image
+            source={require('@/assets/images/jogo_png/alien.png')}
+            style={{
+              width: INIMIGO_W,
+              height: 100,
+              position: 'absolute',
+              top: 350,
+              left: inimigoXInicial + ESPACO_ENTRE,
+              transform: [{ translateX: inimigo }],
+            }}
+          />
+        )}
 
         {/* Tela de Game Over */}
         {gameOver && (
